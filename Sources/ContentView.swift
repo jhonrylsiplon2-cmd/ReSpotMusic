@@ -71,7 +71,7 @@ struct ContentView: View {
                 .padding(.top, 18)
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                    ForEach(Array(Track.samples.prefix(4).enumerated()), id: \.element.id) { index, track in
+                    ForEach(Track.samples.prefix(4)) { track in
                         Button {
                             play(track)
                         } label: {
