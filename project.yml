@@ -1,0 +1,20 @@
+name: ReSpotMusic
+options:
+  bundleIdPrefix: com.jhonrylsiplon
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  ReSpotMusic:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jhonrylsiplon.respotmusic
+        PRODUCT_NAME: ReSpotMusic
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleLightContent
+        GENERATE_INFOPLIST_FILE: YES
