@@ -5,39 +5,73 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: respotmusic-ios-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
-    runs-on: macos-latest
+    name: Build iOS Simulator app
+    runs-on: macos-15
+    timeout-minutes: 30
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Build iOS Simulator app
+      - name: Show build environment
         run: |
+          set -euo pipefail
+          echo "Runner: $RUNNER_OS"
+          sw_vers
+          xcode-select -p
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          brew update
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Validate project specification
+        run: |
+          set -euo pipefail
+          test -f project.yml
+          test -d Sources
+          find Sources -maxdepth 1 -type f -name '*.swift' -print
+          xcodegen generate
+          test -d ReSpotMusic.xcodeproj
+          xcodebuild -list -project ReSpotMusic.xcodeproj
+
+      - name: Build for iOS Simulator
+        run: |
+          set -euo pipefail
           xcodebuild \
             -project ReSpotMusic.xcodeproj \
             -scheme ReSpotMusic \
-            -sdk iphonesimulator \
             -configuration Debug \
-            -derivedDataPath build \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ReSpotMusicDerivedData" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
       - name: Package simulator app
         run: |
-          cd build/Build/Products/Debug-iphonesimulator
-          ditto -c -k --sequesterRsrc --keepParent ReSpotMusic.app ReSpotMusic-iOS-Simulator.zip
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/ReSpotMusicDerivedData/Build/Products/Debug-iphonesimulator/ReSpotMusic.app"
+          test -d "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$RUNNER_TEMP/ReSpotMusic-iOS-Simulator.zip"
+          test -s "$RUNNER_TEMP/ReSpotMusic-iOS-Simulator.zip"
 
       - name: Upload simulator build artifact
         uses: actions/upload-artifact@v4
         with:
           name: ReSpotMusic-iOS-Simulator
-          path: build/Build/Products/Debug-iphonesimulator/ReSpotMusic-iOS-Simulator.zip
+          path: ${{ runner.temp }}/ReSpotMusic-iOS-Simulator.zip
           if-no-files-found: error
           retention-days: 14
